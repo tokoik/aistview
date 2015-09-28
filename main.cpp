@@ -14,6 +14,13 @@
 #  else
 #    define CV_EXT_STR ".lib"
 #  endif
+#  pragma comment(lib, "ws2_32.lib")
+#  pragma comment(lib, "IlmImf" CV_EXT_STR)
+#  pragma comment(lib, "libjasper" CV_EXT_STR)
+#  pragma comment(lib, "libjpeg" CV_EXT_STR)
+#  pragma comment(lib, "libpng" CV_EXT_STR)
+#  pragma comment(lib, "libtiff" CV_EXT_STR)
+#  pragma comment(lib, "zlib" CV_EXT_STR)
 #  pragma comment(lib, "opencv_core" CV_VERSION_STR CV_EXT_STR)
 #  pragma comment(lib, "opencv_highgui" CV_VERSION_STR CV_EXT_STR)
 #  pragma comment(lib, "opencv_imgproc" CV_VERSION_STR CV_EXT_STR)
@@ -180,8 +187,9 @@ namespace
   //
   void ovrTerninate()
   {
-    ovrHmd_Destroy(hmd);
+#if STEREO == OCULUS
     ovr_Shutdown();
+#endif
 
     // GLFW の終了処理
     glfwTerminate();
@@ -238,7 +246,7 @@ int main()
   Window window(mode->width, mode->height, "AIST Viewer (STEREO)", monitor);
 #else
   // ウィンドウモードでウィンドウを開く
-  Window window(1280, 800, "AIST Viewer");
+  Window window(1920, 1080, "AIST Viewer");
 #endif
   if (!window.get())
   {
