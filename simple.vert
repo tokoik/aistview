@@ -17,27 +17,38 @@ uniform float kshi;                                 // 輝き係数
 uniform mat4 mw;                                    // 視点座標系への変換行列
 uniform mat4 mc;                                    // クリッピング座標系への変換行列
 uniform mat4 mg;                                    // 法線ベクトルの変換行列
+uniform mat4 mt;                                    // テクスチャ座標の変換行列
 
 // 頂点属性
 layout (location = 0) in vec4 pv;                   // ローカル座標系の頂点位置
 layout (location = 1) in vec4 nv;                   // 頂点の法線ベクトル
 
 // ラスタライザに送る頂点属性
+out vec4 iamb;                                      // 環境光の反射光強度
 out vec4 idiff;                                     // 拡散反射光強度
 out vec4 ispec;                                     // 鏡面反射光強度
-out vec2 t;                                         // テクスチャ座標
+out vec3 texcoord;                                  // 投影像とシャドウマップのテクスチャ座標
 
-void main()
+void main(void)
 {
+  // 座標計算
   vec4 p = mw * pv;                                 // 視点座標系の頂点の位置
+  vec4 q = mw * pl;                                 // 視点座標系の光源の位置
   vec3 v = normalize(p.xyz / p.w);                  // 視線ベクトル
-  vec3 l = normalize((pl * p.w - p * pl.w).xyz);    // 光線ベクトル
+  vec3 l = normalize((q * p.w - p * q.w).xyz);      // 光線ベクトル
   vec3 n = normalize((mg * nv).xyz);                // 法線ベクトル
   vec3 h = normalize(l - v);                        // 中間ベクトル
 
-  idiff = max(dot(n, l), 0.0) * kdiff * ldiff + kamb * lamb;
+  // 陰影計算
+  iamb = kamb * lamb;
+  idiff = max(dot(n, l), 0.0) * kdiff * ldiff;
   ispec = pow(max(dot(n, h), 0.0), kshi) * kspec * lspec;
-  t = pv.xy * vec2(0.5, -0.5) + 0.5;
 
+  // 投影像のスクリーン座標
+  vec4 t = mt * pv;
+
+  // 投影像とシャドウマップのテクスチャ座標はスクリーン座標に 1 を足して 2 で割る
+  texcoord = (t.xyz / t.w + 1.0) * 0.5;
+  
   gl_Position = mc * pv;
 }

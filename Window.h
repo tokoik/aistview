@@ -56,16 +56,19 @@ class Window
   // カメラの位置
   GLfloat ex, ey, ez;
 
-  // カメラの進行方向
-  GLfloat direction;
+  // ズームファクタ
+  int zoom;
 
-  // カメラの向き
-  GLfloat heading, pitch;
+  // トラックボール処理
+  GgTrackball trackball;
 
   // モデルビュー変換行列
   GgMatrix mv;
 
 #if STEREO != OCULUS
+  // ウィンドウの幅と高さ
+  int winW, winH;
+
   // スクリーンの幅と高さ
   GLfloat scrW, scrH;
 
@@ -83,9 +86,6 @@ class Window
     mp.loadFrustum(-scrW, scrW, -scrH, scrH, zNear, zFar);
   }
 #  else
-  // ウィンドウの幅と高さ
-  int winW, winH;
-
   // 視差
   GLfloat parallax;
 
@@ -233,7 +233,14 @@ public:
   //
   static void keyboard(GLFWwindow *window, int key, int scancode, int action, int mods);
 
-#if STEREO == NONE
+  //
+  // 投影像のスケールファクタを取り出す
+  //
+  GLfloat getZoom() const
+  {
+    return GLfloat(zoom) * 0.01f;
+  }
+
   //
   // モデルビュー変換行列を得る
   //
@@ -242,6 +249,7 @@ public:
     return mv;
   }
 
+#if STEREO == NONE
   //
   // プロジェクション変換行列を得る
   //

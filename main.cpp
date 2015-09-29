@@ -15,6 +15,8 @@
 #    define CV_EXT_STR ".lib"
 #  endif
 #  pragma comment(lib, "ws2_32.lib")
+#  pragma comment(lib, "vfw32.lib")
+#  pragma comment(lib, "avifil32.lib")
 #  pragma comment(lib, "IlmImf" CV_EXT_STR)
 #  pragma comment(lib, "libjasper" CV_EXT_STR)
 #  pragma comment(lib, "libjpeg" CV_EXT_STR)
@@ -38,159 +40,33 @@
 // ウィンドウ関連の処理
 #include "Window.h"
 
-// シェーダ
+// 描画用のシェーダ
 #define SHADER "simple"
 
-namespace
-{
-  //
-  // データファイル (Digital Elevation Model) の読み込み
-  //
-  GLuint loadDem(const char *filename, GLsizei *count)
-  {
-    // データファイルを開く
-    std::ifstream file(filename);
-    if (!file) return 0;
+// シャドウマップ作成用のシェーダ
+#define SHADOW "shadow"
 
-    // メッシュの分割数
-    unsigned int slices(0), stacks(0);
-
-    // 高さデータの格納先
-    std::vector<GLfloat> height;
-
-    // データの読み込み
-    std::string line;
-    while (getline(file, line))
-    {
-      std::istringstream sline(line);
-      ++stacks;
-
-      // 実数値を一つ読み取る
-      GLfloat h;
-      for (slices = 0; sline >> h;)
-      {
-        // データを保存する
-        height.push_back(h);
-
-        // 読み込んだ数値の数を数える
-        ++slices;
-
-        // コンマ／行末文字を読み飛ばす
-        char c;
-        sline >> c;
-      }
-    }
-
-    // データ数のチェック
-    if (height.size() < 4 || slices * stacks != height.size()) return 0;
-
-    // 縦横の格子点の数ではなく間隔の数にする
-    --slices;
-    --stacks;
-
-    // データの格納先
-    std::vector<GLfloat> position, normal;
-
-    // 頂点の法線ベクトルを求める
-    for (unsigned int k = 0, j = 0; j <= stacks; ++j)
-    {
-      for (unsigned int i = 0; i <= slices; ++i, ++k)
-      {
-        // 処理対象の頂点の周囲の頂点番号
-        const unsigned int kim = i > 0 ? k - 1 : k;
-        const unsigned int kip = i < slices ? k + 1 : k;
-        const unsigned int kjm = j > 0 ? k - slices - 1 : k;
-        const unsigned int kjp = j < stacks ? k + slices + 1 : k;
-
-        // 位置
-        position.push_back(static_cast<GLfloat>(i) * 2.0f / static_cast<GLfloat>(slices) - 1.0f);
-        position.push_back(1.0f - static_cast<GLfloat>(j) * 2.0f / static_cast<GLfloat>(stacks));
-        position.push_back(height[k]);
-
-        // 法線
-        const GLfloat n[] =
-        {
-          (height[kim] - height[kip]) / static_cast<GLfloat>(stacks),
-          (height[kjp] - height[kjm]) / static_cast<GLfloat>(slices),
-          2.0f / (static_cast<GLfloat>(slices * stacks))
-        };
-
-        // 法線ベクトルを正規化して登録する
-        const GLfloat l = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
-        if (l > 0.0f)
-        {
-          normal.push_back(n[0] / l);
-          normal.push_back(n[1] / l);
-          normal.push_back(n[2] / l);
-        }
-        else{
-          normal.push_back(0.0f);
-          normal.push_back(0.0f);
-          normal.push_back(0.0f);
-        }
-      }
-    }
-
-    // 頂点のインデックス (面データ)
-    std::vector<GLuint> index;
-
-    // 頂点のインデックスを求める
-    for (unsigned int j = 0; j < stacks; ++j)
-    {
-      for (unsigned int i = 0; i < slices; ++i)
-      {
-        const int k((slices + 1) * j + i);
-
-        // 上半分の三角形
-        index.push_back(k);
-        index.push_back(k + slices + 2);
-        index.push_back(k + 1);
-
-        // 下半分の三角形
-        index.push_back(k);
-        index.push_back(k + slices + 1);
-        index.push_back(k + slices + 2);
-      }
-    }
-
-    // 頂点配列オブジェクト
-    GLuint vao;
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-
-    // 高さの頂点バッファオブジェクト
-    GLuint positionBuffer;
-    glGenBuffers(1, &positionBuffer);
-    glBindBuffer(GL_ARRAY_BUFFER, positionBuffer);
-    glBufferData(GL_ARRAY_BUFFER, position.size() * sizeof (GLfloat), &position[0], GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, 0);
-    glEnableVertexAttribArray(0);
-
-    // 法線の頂点バッファオブジェクト
-    GLuint normalBuffer;
-    glGenBuffers(1, &normalBuffer);
-    glBindBuffer(GL_ARRAY_BUFFER, normalBuffer);
-    glBufferData(GL_ARRAY_BUFFER, normal.size() * sizeof (GLfloat), &normal[0], GL_STATIC_DRAW);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, 0);
-    glEnableVertexAttribArray(1);
-
-    // 頂点のインデックスバッファオブジェクト
-    GLuint indexBuffer;
-    glGenBuffers(1, &indexBuffer);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indexBuffer);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, index.size() * sizeof (GLuint), &index[0], GL_STATIC_DRAW);
-
-    // インデックスの数を返す
-    *count = static_cast<GLsizei>(index.size());
-    return vao;
-  }
-}
+// 形状データ
+#define MODEL "bunny"
 
 //
 // メインプログラム
 //
 int main()
 {
+  // OpenCV によるビデオキャプチャを初期化する
+  cv::VideoCapture camera(0);
+  if (!camera.isOpened())
+  {
+    // カメラが使えなかった
+#if defined(_WIN32)
+    MessageBox(NULL, TEXT("カメラが使えません。"), TEXT("すまんのう"), MB_OK);
+#else
+    std::cerr << "Can't open camera." << std::endl;
+#endif
+    return EXIT_FAILURE;
+  }
+
 #if STEREO == OCULUS
   // Oculus Rift (LibOVR) を初期化する
   ovr_Initialize();
@@ -198,6 +74,11 @@ int main()
   // プログラム終了時には LibOVR を終了する
   atexit(ovr_Shutdown);
 #endif
+
+  // 入力画像のサイズを取得する
+  camera.grab();
+  const GLsizei capture_width(GLsizei(camera.get(CV_CAP_PROP_FRAME_WIDTH)));
+  const GLsizei capture_height(GLsizei(camera.get(CV_CAP_PROP_FRAME_HEIGHT)));
 
   // GLFW を初期化する
   if (glfwInit() == GL_FALSE)
@@ -249,6 +130,19 @@ int main()
     return EXIT_FAILURE;
   }
 
+  // 図形を読み込む
+  GgObj obj(MODEL ".obj", true);
+  if (!obj.get())
+  {
+    // 図形データが読み込めなかった
+#if defined(_WIN32)
+    MessageBox(NULL, TEXT("データファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
+#else
+    std::cerr << "Can't read data file: " MODEL ".obj" << std::endl;
+#endif
+    return EXIT_FAILURE;
+  }
+
   // 描画用のシェーダプログラムを読み込む
   GgSimpleShader shader(SHADER ".vert", SHADER ".frag");
   if (!shader.get())
@@ -257,74 +151,89 @@ int main()
 #if defined(_WIN32)
     MessageBox(NULL, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
-    std::cerr << "Can't read shader file: " SHADER ".vert, " SHADER ".frag" << demfile << std::endl;
+    std::cerr << "Can't read shader file: " SHADER ".vert and/or " SHADER ".frag" << demfile << std::endl;
 #endif
     return EXIT_FAILURE;
   }
 
-  // 地形に貼り付けるテクスチャのサンプラの場所を得る
-  GLint cmapLoc(glGetUniformLocation(shader.get(), "cmap"));
+  // 投影する映像のテクスチャのサンプラの場所を取り出す
+  const GLuint imageLoc(glGetUniformLocation(shader.get(), "image"));
 
-  // 地形データを読み込む
-  GLsizei count;
-  const GLuint mesh(loadDem(demfile, &count));
-  if (mesh == 0)
+  // シャドウマップのテクスチャのサンプラの場所を取り出す
+  const GLuint depthLoc(glGetUniformLocation(shader.get(), "depth"));
+
+  // テクスチャ変換行列の場所を取り出す
+  const GLuint mtLoc(glGetUniformLocation(shader.get(), "mt"));
+
+  // シャドウマップ作成用のシェーダを読み込む
+  GgSimpleShader shadow(SHADOW ".vert", SHADOW ".frag");
+  if (!shadow.get())
   {
-    // 地形データが読み込めなかった
+    // シェーダが読み込めなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("データファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(NULL, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
-    std::cerr << "Can't read data file: " << demfile << std::endl;
+    std::cerr << "Can't read shader file: " SHADOW ".vert and/or " SHADOW ".frag" << demfile << std::endl;
 #endif
     return EXIT_FAILURE;
   }
 
-  // 読み込んだ地形データを表示する際のスケール
-  const GgMatrix mm(ggScale(demscale));
+  // シャドウマップ作成用の変換行列の場所を取り出す
+  const GLuint msLoc(glGetUniformLocation(shadow.get(), "ms"));
 
-  // 地形に貼り付けるテクスチャの画像を読み込む
-  cv::Mat src(cv::imread(texfile));
-  cv::Mat dst(cv::Size(texWidth, texHeight), CV_8UC3);
-  if (src.data)
-  {
-    // 画像が読み込めたら 2D テクスチャに使うサイズに拡大縮小する
-    cv::resize(src, dst, dst.size(), cv::INTER_LANCZOS4);
-  }
-  else
-  {
-    // 画像が読み込めていなかったら単一色を設定しておく
-    dst = cv::Scalar(20, 60, 20);
-  }
+  // 投影する画像を保存するテクスチャを準備する
+  GLuint image;
+  glGenTextures(1, &image);
+  glBindTexture(GL_TEXTURE_RECTANGLE, image);
+  glTexImage2D(GL_TEXTURE_RECTANGLE, 0, GL_RGB, capture_width, capture_height, 0, GL_BGR, GL_UNSIGNED_BYTE, nullptr);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
-  // テクスチャメモリを確保して読み込んだ画像を転送する
-  GLuint tex;
-  glGenTextures(1, &tex);
-  glBindTexture(GL_TEXTURE_2D, tex);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, texWidth, texHeight, 0,
-    GL_BGR, GL_UNSIGNED_BYTE, dst.data);
+  // テクスチャの境界色を指定する (投影像の外側の漏洩光の強度として使う)
+  const GLfloat borderColor[] = { 0.1f, 0.1f, 0.1f, 1.0f };
+  glTexParameterfv(GL_TEXTURE_RECTANGLE, GL_TEXTURE_BORDER_COLOR, borderColor);
 
-  // ミップマップを作成して有効にする
-  glGenerateMipmap(GL_TEXTURE_2D);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  // FBO のサイズはキャプチャ画像と同じにする
+  const GLsizei fbo_width(capture_width), fbo_height(capture_height);
 
-  // 境界色は黒にしておく (これは Oculus Rift への表示時に表示範囲外の色になる)
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-  glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
+  // シャドウマップを作成する FBO 用のテクスチャを準備する
+  GLuint depth;
+  glGenTextures(1, &depth);
+  glBindTexture(GL_TEXTURE_RECTANGLE, depth);
+  glTexImage2D(GL_TEXTURE_RECTANGLE, 0, GL_DEPTH_COMPONENT, fbo_width, fbo_height, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
-#if USE_ANISOTROPIC_FILTERING
-  // 非対象フィルタリング拡張機能を有効にする
-  GLfloat fLargest;
-  glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &fLargest);
-  glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, fLargest);
-#endif
+  // テクスチャの境界深度を指定する (最初の要素がデプステクスチャの外側の深度として使われる)
+  const GLfloat borderDepth[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+  glTexParameterfv(GL_TEXTURE_RECTANGLE, GL_TEXTURE_BORDER_COLOR, borderDepth);
+
+  // 書き込むポリゴンのテクスチャ座標値の r 要素とテクスチャとの比較を行うようにする
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+
+  // もし r 要素の値がテクスチャの値以下なら真 (つまり日向)
+  glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+
+  // シャドウマップを取得する FBO 用を準備する
+  GLuint fb;
+  glGenFramebuffers(1, &fb);
+  glBindFramebuffer(GL_FRAMEBUFFER, fb);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_RECTANGLE, depth, 0);
+
+  // 視野変換行列 (視点の位置の初期値を光源の位置にする)
+  const GgMatrix mv(ggLookat(light.position[0], light.position[1], light.position[2], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f));
+  const GLfloat distance(sqrt(ggDot3(light.position, light.position)));
+
+  // 投影像のアスペクト比
+  const GLfloat aspect(GLfloat(capture_width) / GLfloat(capture_height));
 
   // 隠面消去処理を有効にする
   glEnable(GL_DEPTH_TEST);
-
-  // 背面はカリングしない
-  glDisable(GL_CULL_FACE);
+  glEnable(GL_CULL_FACE);
 
   // 背景色を設定する
   glClearColor(back[0], back[1], back[2], back[3]);
@@ -332,6 +241,52 @@ int main()
   // ウィンドウが開いている間くり返し描画する
   while (!window.shouldClose())
   {
+    if (camera.grab())
+    {
+      // キャプチャ映像から画像を切り出す
+      cv::Mat frame;
+      camera.retrieve(frame, 3);
+
+      // 切り出した画像をテクスチャに転送する
+      glBindTexture(GL_TEXTURE_RECTANGLE, image);
+      glTexSubImage2D(GL_TEXTURE_RECTANGLE, 0, 0, 0, frame.cols, frame.rows, GL_BGR, GL_UNSIGNED_BYTE, frame.data);
+    }
+
+    // シャドウマッピング用の変換行列
+    const GgMatrix ms(ggPerspective(window.getZoom(), aspect, distance - 1.8f, distance + 1.8f) * mv);
+
+    // 描画先をフレームバッファオブジェクトに切り替える
+    glBindFramebuffer(GL_FRAMEBUFFER, fb);
+
+    // カラーバッファは無いので読み書きしない
+    glDrawBuffer(GL_NONE);
+
+    // デプスバッファだけを消去する
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    // ビューポートを FBO のサイズに設定する
+    glViewport(0, 0, fbo_width, fbo_height);
+
+    // シャドウマップに使うデプステクスチャ作成用のシェーダを選択する
+    shadow.use();
+
+    // シャドウマッピング用の投影変換行列を設定する
+    glUniformMatrix4fv(msLoc, 1, GL_FALSE, ms.get());
+
+    // デプステクスチャの作成には図形の材質設定は必要ない
+    obj.attachShader(nullptr);
+
+    // 背面ポリゴンだけをシャドウマップ用のフレームバッファオブジェクトに描画する
+    glCullFace(GL_FRONT);
+    obj.draw();
+    glCullFace(GL_BACK);
+
+    // 描画先を通常のフレームバッファに切り替える
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    // カラーバッファへの書き込みを有効にする (ダブルバッファリングなのでバックバッファに描く)
+    glDrawBuffer(GL_BACK);
+
     // 画面クリア
     window.clear();
 
@@ -339,33 +294,41 @@ int main()
     shader.use();
     shader.setLight(light);
     shader.setMaterial(material);
-    glUniform1i(cmapLoc, 0);
 
-    // テクスチャの指定
+    // 図形の材質設定を行う
+    obj.attachShader(shader);
+
+    // シャドウマップの作成に使った投影変換行列を投影像のテクスチャ変換行列に使う
+    glUniformMatrix4fv(mtLoc, 1, GL_FALSE, ms.get());
+
+    // 投影する映像のテクスチャユニットを指定する
+    glUniform1i(imageLoc, 0);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, tex);
+    glBindTexture(GL_TEXTURE_RECTANGLE, image);
 
-    // 図形データの指定
-    glBindVertexArray(mesh);
+    // シャドウマップのテクスチャユニットを指定する
+    glUniform1i(depthLoc, 1);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_RECTANGLE, depth);
 
 #if STEREO == NONE
     // 単眼のモデルビュープロジェクション変換行列を設定する
-    shader.loadMatrix(window.getMp(), window.getMw() * mm);
+    shader.loadMatrix(window.getMp(), window.getMw());
 
-    // 描画
-    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
+    // 図形を描画する
+    obj.draw();
 #else
     // 左目のモデルビュープロジェクション変換行列を設定する
-    shader.loadMatrix(window.getMpL(), window.getMwL() * mm);
+    shader.loadMatrix(window.getMpL(), window.getMwL());
 
-    // 描画
-    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
+    // 図形を描画する
+    obj.draw();
 
     // 右目のモデルビュープロジェクション変換行列を設定する
-    shader.loadMatrix(window.getMpR(), window.getMwR() * mm);
+    shader.loadMatrix(window.getMpR(), window.getMwR());
 
-    // 描画
-    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
+    // 図形を描画する
+    obj.draw();
 #endif
 
     // バッファを入れ替える

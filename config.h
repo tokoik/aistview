@@ -22,30 +22,26 @@ using namespace gg;
 // —§‘Ì‹“Á—L‚Ìƒpƒ‰ƒ[ƒ^
 #if STEREO != NONE
 const int useSecondary(1);                              // 1 ‚È‚çƒZƒJƒ“ƒ_ƒŠƒ‚ƒjƒ^‚É•\¦
+
+#  if STEREO != OCULUS
 const GLfloat initialParallax(0.032f);                  // ‹·‚Ì‰Šú’l (’PˆÊ m)
 const GLfloat parallaxStep(0.001f);                     // ‹·‚Ì•ÏXƒXƒeƒbƒv (’PˆÊ m)
-
+#  else
 // Oculus Rift ŒÅ—L‚Ìƒpƒ‰ƒ[ƒ^
-#  if STEREO == OCULUS
-const GLfloat lensScaleStep(0.001f);                    // ƒŒƒ“ƒY‚ÌŠg‘å—¦‚Ì•â³ŒW”‚Ì’²®ƒXƒeƒbƒv
-const GLfloat projectionCenterOffsetStep(0.001f);       // ƒŒƒ“ƒY‚Ì’†SˆÊ’u‚Ì’²®ƒXƒeƒbƒv
 const int backBufferMultisample(1);                     // ƒ}ƒ‹ƒ`ƒTƒ“ƒvƒŠƒ“ƒO‚ÌƒTƒ“ƒvƒ‹”
 #  endif
 #endif
 
-// ’nŒ`ƒf[ƒ^
-const char demfile[] = "dem.csv";                       // ƒfƒWƒ^ƒ‹•W‚’n}ƒf[ƒ^
-const GLfloat demscale[] = { 5.0f, 5.0f, 0.1f, 1.0f };  // ’n}ƒf[ƒ^‚ÌƒXƒP[ƒ‹
-const char texfile[] = "texture.png";                   // ’n}‚ÌƒeƒNƒXƒ`ƒƒ
-const GLsizei texWidth(2048), texHeight(2048);          // ƒeƒNƒXƒ`ƒƒƒƒ‚ƒŠ‚ÌƒTƒCƒY
-#define USE_ANISOTROPIC_FILTERING 1                     // 1 ‚È‚ç”ñ‘ÎÌƒtƒBƒ‹ƒ^ƒŠƒ“ƒOŠg’£‹@”\‚ğg‚¤
-
 // ƒJƒƒ‰‚Ì‰Šúó‘Ô (’PˆÊ m)
-const GLfloat startPosition[] = { 0.0f, 0.0f, 20.0f };  // ƒJƒƒ‰‚Ì‰ŠúˆÊ’u
 const GLfloat screenCenter(0.5f);                       // ƒfƒBƒXƒvƒŒƒC‚Ì’†SˆÊ’u (‚‚³‚Ì”¼•ª)
 const GLfloat screenDistance(1.5f);                     // ŠÏ‘ªÒ‚ÆƒfƒBƒXƒvƒŒƒC–Ê‚Æ‚Ì‹——£
 const GLfloat zNear(0.1f);                              // ‘O•û–Ê‚Ü‚Å‚Ì‹——£
 const GLfloat zFar(50.0f);                              // Œã•û–Ê‚Ü‚Å‚Ì‹——£
+
+// “Š‰e‘œ‚Ì‰Šúó‘Ô (x 0.01 rad)
+const int initialZoom(100);                             // “Š‰e‘œ‚Ì‰æŠp‚Ì‰Šú’l
+const int minZoom(10);                                  // “Š‰e‘œ‚Ì‰æŠp‚ÌÅ¬’l
+const int maxZoom(300);                                 // “Š‰e‘œ‚Ì‰æŠp‚ÌÅ‘å’l
 
 // ƒiƒrƒQ[ƒVƒ‡ƒ“‚Ì‘¬“x’²®
 const GLfloat speedScale(0.00002f);                     // ƒtƒŒ[ƒ€‚ ‚½‚è‚ÌˆÚ“®‘¬“xŒW”
@@ -64,10 +60,10 @@ const GLfloat btnsScale(0.01f);                         // ƒQ[ƒ€ƒpƒbƒh‚Ìƒ{ƒ^ƒ“‚
 // ŒõŒ¹
 const GgSimpleShader::Light light =
 {
-  { 0.4f, 0.4f, 0.4f, 1.0f },                           // ŠÂ‹«Œõ¬•ª
-  { 0.8f, 0.8f, 0.8f, 1.0f },                           // ŠgU”½ËŒõ¬•ª
-  { 0.8f, 0.8f, 0.8f, 1.0f },                           // ‹¾–ÊŒõ¬•ª
-  { 0.0f, 0.5f, 1.0f, 0.0f }                            // ˆÊ’u
+  { 0.2f, 0.2f, 0.2f, 1.0f },                           // ŠÂ‹«Œõ¬•ª
+  { 1.0f, 1.0f, 1.0f, 1.0f },                           // ŠgU”½ËŒõ¬•ª
+  { 1.0f, 1.0f, 1.0f, 1.0f },                           // ‹¾–ÊŒõ¬•ª
+  { 0.0f, 0.0f, 5.0f, 1.0f }                            // ˆÊ’u
 };
 
 // Ş¿
@@ -79,8 +75,8 @@ const GgSimpleShader::Material material =
   50.0f                                                 // ‹P‚«ŒW”
 };
 
-// ‹«ŠEF (Oculus Rift •\¦‚Ì•\¦”ÍˆÍŠO‚ÌF)
-const GLfloat border[] = { 0.0, 0.0, 0.0, 0.0 };
+// ƒJƒƒ‰‚Ì‰ŠúˆÊ’u
+const GLfloat startPosition[] = { light.position[0], light.position[1], light.position[2] };
 
 // ”wŒiF
 const GLfloat back[] = { 0.2f, 0.3f, 0.4f, 0.0f };
