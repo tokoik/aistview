@@ -165,8 +165,6 @@
     <ClInclude Include="Window.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="oculus.frag" />
-    <None Include="oculus.vert" />
     <None Include="simple.frag" />
     <None Include="simple.vert" />
   </ItemGroup>

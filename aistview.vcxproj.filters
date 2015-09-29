@@ -40,12 +40,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="oculus.frag">
-      <Filter>シェーダー ファイル</Filter>
-    </None>
-    <None Include="oculus.vert">
-      <Filter>シェーダー ファイル</Filter>
-    </None>
     <None Include="simple.frag">
       <Filter>シェーダー ファイル</Filter>
     </None>
