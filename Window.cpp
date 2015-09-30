@@ -349,10 +349,10 @@ void Window::swapBuffers()
       ez += btnsScale * static_cast<GLfloat>(btns[14] - btns[12]);
 
       // 画角を大きくする
-      if (btns[13] && zoom < maxZoom) ++zoom;
+      if (btns[1] && zoom < maxZoom) ++zoom;
 
       // 画角を小さくする
-      if (btns[15] && zoom > minZoom) --zoom;
+      if (btns[2] && zoom > minZoom) --zoom;
     }
 
     // カメラの位置をリセットする
@@ -368,23 +368,23 @@ void Window::swapBuffers()
   }
 
   // 上矢印キー操作
-  if (glfwGetKey(window, GLFW_KEY_RIGHT))
+  if (glfwGetKey(window, GLFW_KEY_UP))
   {
-    // 画角を大きくする
+    // 投影像の画角を大きくする
     if (zoom < maxZoom) ++zoom;
   }
 
   // 下矢印キー操作
-  if (glfwGetKey(window, GLFW_KEY_LEFT))
+  if (glfwGetKey(window, GLFW_KEY_DOWN))
   {
-    // 画角を小さくする
+    // 投影像の画角を小さくする
     if (zoom > minZoom) --zoom;
   }
 
 #if STEREO != NONE
 #  if STEREO != OCULUS
   // 右矢印キー操作
-  if (glfwGetKey(window, GLFW_KEY_UP))
+  if (glfwGetKey(window, GLFW_KEY_RIGHT))
   {
     // 視差を拡大する
     parallax += parallaxStep;
@@ -392,7 +392,7 @@ void Window::swapBuffers()
   }
 
   // 左矢印キー操作
-  if (glfwGetKey(window, GLFW_KEY_DOWN))
+  if (glfwGetKey(window, GLFW_KEY_LEFT))
   {
     // 視差を縮小する
     parallax -= parallaxStep;
@@ -608,7 +608,7 @@ GgMatrix Window::getMwL()
 
   // Oculus Rift の右目の向きをモデルビュー変換行列に反映する
   return ggQuaternionTransposeMatrix(GgQuaternion(o.x, o.y, o.z, o.w)) * ggTranslate(q.x - p.x, q.y - p.y, q.z - p.z) * mv;
-#endif
+#  endif
 }
 
 //
