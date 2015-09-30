@@ -10,24 +10,13 @@
 // Oculus Rift SDK ÉâÉCÉuÉâÉä (LibOVR) ÇÃëgÇ›çûÇ›
 #if STEREO == OCULUS
 #  if defined(_WIN32)
-#    if defined(_WIN64)
-#      define OVR_LIB "libovr64"
-#    else
-#      define OVR_LIB "libovr"
-#    endif
-#    if defined(_DEBUG)
-#      pragma comment(lib, OVR_LIB "d.lib")
-#    else
-#      pragma comment(lib, OVR_LIB ".lib")
-#    endif
-#    pragma comment(lib, "winmm.lib")
+#    define NOMINMAX
+#    define GLFW_EXPOSE_NATIVE_WIN32
+#    define GLFW_EXPOSE_NATIVE_WGL
+#    include "glfw3native.h"
 #    if defined(APIENTRY)
 #      undef APIENTRY
 #    endif
-#    if !defined(NOMINMAX)
-#      define NOMINMAX
-#    endif
-#    include <Windows.h>
 #  endif
 #  include <OVR.h>
 #  include <OVR_CAPI_GL.h>

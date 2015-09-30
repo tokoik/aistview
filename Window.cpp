@@ -5,11 +5,21 @@
 #include <algorithm>
 #include "Window.h"
 
+// Oculus Rift SDK ライブラリ (LibOVR) の組み込み
 #if STEREO == OCULUS
-// Oculus Rift に OpenGL でレンダリングするために Windows の Native な環境設定が必要
-#  define GLFW_EXPOSE_NATIVE_WIN32
-#  define GLFW_EXPOSE_NATIVE_WGL
-#  include "glfw3native.h"
+#  if defined(_WIN32)
+#    if defined(_WIN64)
+#      define OVR_LIB "libovr64"
+#    else
+#      define OVR_LIB "libovr"
+#    endif
+#    if defined(_DEBUG)
+#      pragma comment(lib, OVR_LIB "d.lib")
+#    else
+#      pragma comment(lib, OVR_LIB ".lib")
+#    endif
+#    pragma comment(lib, "winmm.lib")
+#  endif
 #endif
 
 // Mac と Linux ではジョイスティックの右側のスティックの番号が一つずれる
