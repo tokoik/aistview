@@ -263,7 +263,7 @@ void Window::swapBuffers()
   ovrHSWDisplayState hswDisplayState;
   ovrHmd_GetHSWDisplayState(hmd, &hswDisplayState);
 
-  // 警告表示をしていなければ
+  // 警告表示をしていれば
   if (hswDisplayState.Displayed)
   {
     if (key)
@@ -602,11 +602,12 @@ GgMatrix Window::getMwL()
   eyePose[eyeL] = ovrHmd_GetHmdPosePerEye(hmd, eyeL);
 
   // Oculus Rift の左目の位置と向きを取得する
-  const ovrVector3f &p(eyePose[eyeL].Position);
   const ovrQuatf &o(eyePose[eyeL].Orientation);
+  const ovrVector3f &p(eyePose[eyeL].Position);
+  const ovrVector3f &q(eyeRenderDesc[eyeL].HmdToEyeViewOffset);
 
-  // Oculus Rift の左目の位置と向きをモデルビュー変換行列に反映する
-  return ggQuaternionTransposeMatrix(GgQuaternion(o.x, o.y, o.z, o.w)) * ggTranslate(p.x, p.y, p.z) * mv;
+  // Oculus Rift の右目の向きをモデルビュー変換行列に反映する
+  return ggQuaternionTransposeMatrix(GgQuaternion(o.x, o.y, o.z, o.w)) * ggTranslate(q.x - p.x, q.y - p.y, q.z - p.z) * mv;
 #endif
 }
 
@@ -645,11 +646,12 @@ GgMatrix Window::getMwR()
   eyePose[eyeR] = ovrHmd_GetHmdPosePerEye(hmd, eyeR);
 
   // Oculus Rift の右目の位置と向きを取得する
-  const ovrVector3f &p(eyePose[eyeR].Position);
   const ovrQuatf &o(eyePose[eyeR].Orientation);
+  const ovrVector3f &p(eyePose[eyeR].Position);
+  const ovrVector3f &q(eyeRenderDesc[eyeR].HmdToEyeViewOffset);
 
   // Oculus Rift の右目の向きをモデルビュー変換行列に反映する
-  return ggQuaternionTransposeMatrix(GgQuaternion(o.x, o.y, o.z, o.w)) * ggTranslate(p.x, p.y, p.z) * mv;
+  return ggQuaternionTransposeMatrix(GgQuaternion(o.x, o.y, o.z, o.w)) * ggTranslate(q.x - p.x, q.y - p.y, q.z - p.z) * mv;
 #  endif
 }
 
