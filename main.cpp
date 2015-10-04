@@ -17,15 +17,20 @@
 #  pragma comment(lib, "ws2_32.lib")
 #  pragma comment(lib, "vfw32.lib")
 #  pragma comment(lib, "avifil32.lib")
+#  pragma comment(lib, "ippicvmt.lib")
 #  pragma comment(lib, "IlmImf" CV_EXT_STR)
 #  pragma comment(lib, "libjasper" CV_EXT_STR)
 #  pragma comment(lib, "libjpeg" CV_EXT_STR)
 #  pragma comment(lib, "libpng" CV_EXT_STR)
 #  pragma comment(lib, "libtiff" CV_EXT_STR)
+#  pragma comment(lib, "libwebp" CV_EXT_STR)
 #  pragma comment(lib, "zlib" CV_EXT_STR)
 #  pragma comment(lib, "opencv_core" CV_VERSION_STR CV_EXT_STR)
+#  pragma comment(lib, "opencv_hal" CV_VERSION_STR CV_EXT_STR)
 #  pragma comment(lib, "opencv_highgui" CV_VERSION_STR CV_EXT_STR)
 #  pragma comment(lib, "opencv_imgproc" CV_VERSION_STR CV_EXT_STR)
+#  pragma comment(lib, "opencv_imgcodecs" CV_VERSION_STR CV_EXT_STR)
+#  pragma comment(lib, "opencv_videoio" CV_VERSION_STR CV_EXT_STR)
 #endif
 
 // 標準ライブラリ
@@ -60,7 +65,7 @@ int main()
   {
     // カメラが使えなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("カメラが使えません。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("カメラが使えません。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't open camera." << std::endl;
 #endif
@@ -85,7 +90,7 @@ int main()
   {
     // GLFW の初期化に失敗した
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("GLFW の初期化に失敗しました。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("GLFW の初期化に失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't initialize GLFW." << std::endl;
 #endif
@@ -123,7 +128,7 @@ int main()
   {
     // ウィンドウが作成できなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("GLFW のウィンドウが開けませんでした。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("GLFW のウィンドウが開けませんでした。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't open GLFW window." << std::endl;
 #endif
@@ -136,7 +141,7 @@ int main()
   {
     // 図形データが読み込めなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("データファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("データファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't read data file: " MODEL ".obj" << std::endl;
 #endif
@@ -149,7 +154,7 @@ int main()
   {
     // シェーダが読み込めなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't read shader file: " SHADER ".vert and/or " SHADER ".frag" << demfile << std::endl;
 #endif
@@ -171,7 +176,7 @@ int main()
   {
     // シェーダが読み込めなかった
 #if defined(_WIN32)
-    MessageBox(NULL, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
+    MessageBox(nullptr, TEXT("シェーダファイルの読み込みに失敗しました。"), TEXT("すまんのう"), MB_OK);
 #else
     std::cerr << "Can't read shader file: " SHADOW ".vert and/or " SHADOW ".frag" << demfile << std::endl;
 #endif

@@ -44,6 +44,8 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
   , parallax(initialParallax)
 #  endif
   , scrH(zNear * screenCenter / screenDistance)
+#else
+  , hmd(ovrHmd_Create(count))
 #endif
 {
   if (!window) return;
@@ -95,9 +97,6 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
   }
 
 #if STEREO == OCULUS
-  // ovrHmd オブジェクトを作成する
-  hmd = ovrHmd_Create(count);
-
   if (hmd)
   {
 #  if defined(_DEBUG)
@@ -164,7 +163,7 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
 
     // 拡張デスクトップでなければ Direct Rendering する
     if (!(hmd->HmdCaps & ovrHmdCap_ExtendDesktop))
-      ovrHmd_AttachToWindow(hmd, cfg.OGL.Window, NULL, NULL);
+      ovrHmd_AttachToWindow(hmd, cfg.OGL.Window, nullptr, nullptr);
 #elif defined(X11)
     cfg.OGL.Disp = glfwGetX11Display();
 #endif
@@ -173,23 +172,21 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
     ovrHmd_ConfigureRendering(hmd, &cfg.Config,
       ovrDistortionCap_Chromatic |
       ovrDistortionCap_Vignette |
-      ovrDistortionCap_TimeWarp |
-      ovrDistortionCap_Overdrive,
+      //ovrDistortionCap_TimeWarp |
+      ovrDistortionCap_Overdrive |
+      0,
       hmd->DefaultEyeFov, eyeRenderDesc);
     ovrHmd_SetEnabledCaps(hmd,
       ovrHmdCap_LowPersistence |
-      ovrHmdCap_DynamicPrediction);
+      ovrHmdCap_DynamicPrediction |
+      0);
 
     // トラッキング・センサフュージョンを初期化する
     ovrHmd_ConfigureTracking(hmd,
       ovrTrackingCap_Orientation |
       ovrTrackingCap_MagYawCorrection |
-      ovrTrackingCap_Position, 0);
-  }
-  else
-  {
-    // Oculus Rift をつながずにデバッグする時の設定
-    hmd = nullptr;
+      ovrTrackingCap_Position |
+      0, 0);
   }
 #endif
 
@@ -209,11 +206,14 @@ Window::~Window()
   --count;
 
 #if STEREO == OCULUS
-  // Oculus Rift のレンダリングの設定を初期設定に戻す
-  ovrHmd_ConfigureRendering(hmd, NULL, 0, NULL, NULL);
+  if (hmd)
+  {
+    // Oculus Rift のレンダリングの設定を初期設定に戻す
+    ovrHmd_ConfigureRendering(hmd, nullptr, 0, nullptr, nullptr);
 
-  // Oculus Rift のヘッドトラッキングセンサを破棄する
-  ovrHmd_Destroy(hmd);
+    // Oculus Rift のヘッドトラッキングセンサを破棄する
+    ovrHmd_Destroy(hmd);
+  }
 #endif
 
   glfwDestroyWindow(window);
@@ -227,24 +227,20 @@ Window::~Window()
 //
 void Window::clear()
 {
-  // モデルビュー変換行列を設定する
-  mv = ggTranslate(-ex, -ey, -ez) * trackball.getMatrix();
-
 #if STEREO == NONE || STEREO == QUADBUFFER
   // ウィンドウ全体をビューポートにする
   glViewport(0, 0, winW, winH);
 #elif STEREO == OCULUS
-  // センサ有効時の処理
-  if (hmd)
-  {
-    // フレームのタイミング計測開始
-    frameTiming = ovrHmd_BeginFrame(hmd, 0);
-  }
+  // フレームのタイミング計測開始
+  if (hmd) frameTiming = ovrHmd_BeginFrame(hmd, 0);
 
   // FBO に描画する
   glBindFramebuffer(GL_FRAMEBUFFER, ocuFbo);
   glDrawBuffers(1, ocuFboDrawBuffers);
 #endif
+
+  // モデルビュー変換行列を設定する
+  mv = ggTranslate(-ex, -ey, -ez) * trackball.getMatrix();
 
   // カラーバッファとデプスバッファを消去する
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -269,31 +265,34 @@ void Window::swapBuffers()
   // カラーバッファを入れ替える
   glfwSwapBuffers(window);
 #else
-  // 健康と安全に関する警告の表示状態を取得する
-  ovrHSWDisplayState hswDisplayState;
-  ovrHmd_GetHSWDisplayState(hmd, &hswDisplayState);
-
-  // 警告表示をしていれば
-  if (hswDisplayState.Displayed)
+  if (hmd)
   {
-    if (key)
-    {
-      // 何かキーをタイプしていれば警告を消す
-      ovrHmd_DismissHSWDisplay(hmd);
-    }
-    else
-    {
-      // Oculus Rift を横から軽くたたいたかどうかを検出する
-      const ovrTrackingState ts(ovrHmd_GetTrackingState(hmd, ovr_GetTimeInSeconds()));
+    // 健康と安全に関する警告の表示状態を取得する
+    ovrHSWDisplayState hswDisplayState;
+    ovrHmd_GetHSWDisplayState(hmd, &hswDisplayState);
 
-      // 向きの変化が検出されたら
-      if (ts.StatusFlags & ovrStatus_OrientationTracked)
+    // 警告表示をしていれば
+    if (hswDisplayState.Displayed)
+    {
+      if (key)
       {
-        // 生のセンサーの加速度を取得する
-        const ovrVector3f a(ts.RawSensorData.Accelerometer);
+        // 何かキーをタイプしていれば警告を消す
+        ovrHmd_DismissHSWDisplay(hmd);
+      }
+      else
+      {
+        // Oculus Rift を横から軽くたたいたかどうかを検出する
+        const ovrTrackingState ts(ovrHmd_GetTrackingState(hmd, ovr_GetTimeInSeconds()));
 
-        // 加速度が一定以上だったら警告を消す
-        if (a.x * a.x + a.y * a.y + a.z * a.z > 10000.0f) ovrHmd_DismissHSWDisplay(hmd);
+        // 向きの変化が検出されたら
+        if (ts.StatusFlags & ovrStatus_OrientationTracked)
+        {
+          // 生のセンサーの加速度を取得する
+          const ovrVector3f a(ts.RawSensorData.Accelerometer);
+
+          // 加速度が一定以上だったら警告を消す
+          if (a.x * a.x + a.y * a.y + a.z * a.z > 10000.0f) ovrHmd_DismissHSWDisplay(hmd);
+        }
       }
     }
   }
@@ -410,7 +409,7 @@ void Window::swapBuffers()
   }
 #  else
   // フレームのタイミング計測終了
-  ovrHmd_EndFrame(hmd, eyePose, &eyeTexture[0].Texture);
+  if (hmd) ovrHmd_EndFrame(hmd, eyePose, &eyeTexture[0].Texture);
 #  endif
 #endif
 }
@@ -601,6 +600,8 @@ GgMatrix Window::getMwL()
   // 左目を左に動かす代わりにシーンを右に動かす
   return ggTranslate(parallax, 0.0f, 0.0f) * mv;
 #  else
+  if (!hmd) return mv;
+
   // Oculus Rift の左目の識別子
   const ovrEyeType &eyeL(hmd->EyeRenderOrder[0]);
 
@@ -609,11 +610,11 @@ GgMatrix Window::getMwL()
     eyeRenderViewport[eyeL].Size.w, eyeRenderViewport[eyeL].Size.h);
 
   // Oculus Rift の左目の姿勢を取得する
-  eyePose[eyeL] = ovrHmd_GetHmdPosePerEye(hmd, eyeL);
+  eyePose[0] = ovrHmd_GetHmdPosePerEye(hmd, eyeL);
 
   // Oculus Rift の左目の位置と向きを取得する
-  const ovrQuatf &o(eyePose[eyeL].Orientation);
-  const ovrVector3f &p(eyePose[eyeL].Position);
+  const ovrQuatf &o(eyePose[0].Orientation);
+  const ovrVector3f &p(eyePose[0].Position);
   const ovrVector3f &q(eyeRenderDesc[eyeL].HmdToEyeViewOffset);
 
   // Oculus Rift の右目の向きをモデルビュー変換行列に反映する
@@ -645,6 +646,8 @@ GgMatrix Window::getMwR()
   // 右目を左に動かす代わりにシーンを左に動かす
   return ggTranslate(-parallax, 0.0f, 0.0f) * mv;
 #  else
+  if (!hmd) return mv;
+
   // Oculus Rift の右目の識別子
   const ovrEyeType &eyeR(hmd->EyeRenderOrder[1]);
 
@@ -653,11 +656,11 @@ GgMatrix Window::getMwR()
     eyeRenderViewport[eyeR].Size.w, eyeRenderViewport[eyeR].Size.h);
 
   // Oculus Rift の右目の姿勢を取得する
-  eyePose[eyeR] = ovrHmd_GetHmdPosePerEye(hmd, eyeR);
+  eyePose[1] = ovrHmd_GetHmdPosePerEye(hmd, eyeR);
 
   // Oculus Rift の右目の位置と向きを取得する
-  const ovrQuatf &o(eyePose[eyeR].Orientation);
-  const ovrVector3f &p(eyePose[eyeR].Position);
+  const ovrQuatf &o(eyePose[1].Orientation);
+  const ovrVector3f &p(eyePose[1].Position);
   const ovrVector3f &q(eyeRenderDesc[eyeR].HmdToEyeViewOffset);
 
   // Oculus Rift の右目の向きをモデルビュー変換行列に反映する

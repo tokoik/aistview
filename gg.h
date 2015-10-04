@@ -2539,7 +2539,7 @@ namespace gg
   **
   **   \param msg エラー発生時に標準エラー出力に出力する文字列. nullptr なら何も出力しない.
   */
-  extern void ggError(const char *msg = NULL);
+  extern void ggError(const char *msg = nullptr);
 
   /*!
   ** \brief FBO のエラーをチェックする.
@@ -2548,7 +2548,7 @@ namespace gg
   **
   **   \param msg エラー発生時に標準エラー出力に出力する文字列. nullptr なら何も出力しない.
   */
-  extern void ggFBOError(const char *msg = NULL);
+  extern void ggFBOError(const char *msg = nullptr);
 
   /*!
   ** \brief 配列の内容を TGA ファイルに保存する.
@@ -2596,10 +2596,10 @@ namespace gg
   **   \param height テクスチャとして読み込むデータ image の縦の画素数.
   **   \param internal glTexImage2D() に指定するテクスチャの内部フォーマット.
   **   \param format glTexImage2D() に指定するデータ image のフォーマット.
-  **   \param image テクスチャとして読み込むデータ. NULL ならテクスチャメモリの確保のみ.
+  **   \param image テクスチャとして読み込むデータ. nullptr ならテクスチャメモリの確保のみ.
   */
   extern GLuint ggLoadTexture(GLsizei width, GLsizei height, GLenum internal,
-    GLenum format = GL_RGBA, const GLvoid *image = NULL);
+    GLenum format = GL_RGBA, const GLvoid *image = nullptr);
 
   /*!
   ** \brief TGA 画像ファイルをテクスチャとして読み込む.
@@ -2667,8 +2667,8 @@ namespace gg
   **   \param gtext ジオメトリシェーダのコンパイル時のメッセージに追加する文字列.
   **   \return シェーダプログラムのプログラム名 (作成できなければ 0).
   */
-  extern GLuint ggCreateShader(const char *vsrc, const char *fsrc = NULL, const char *gsrc = NULL,
-    int nvarying = 0, const char *varyings[] = NULL,
+  extern GLuint ggCreateShader(const char *vsrc, const char *fsrc = nullptr, const char *gsrc = nullptr,
+    int nvarying = 0, const char *varyings[] = nullptr,
     const char *vtext = "vertex shader",
     const char *ftext = "fragment shader",
     const char *gtext = "geometry shader");
@@ -2683,8 +2683,8 @@ namespace gg
   **   \param varyings フィードバックする varying 変数のリスト (nullptr なら不使用).
   **   \return シェーダプログラムのプログラム名 (作成できなければ 0).
   */
-  extern GLuint ggLoadShader(const char *vert, const char *frag = NULL, const char *geom = NULL,
-    int nvarying = 0, const char *varyings[] = NULL);
+  extern GLuint ggLoadShader(const char *vert, const char *frag = nullptr, const char *geom = nullptr,
+    int nvarying = 0, const char *varyings[] = nullptr);
 
   /*!
   ** \brief 3 要素の内積
@@ -4827,7 +4827,7 @@ namespace gg
     //! \brief コンストラクタ.
     //!   \param target バッファオブジェクトのターゲット.
     //!   \param number データの数.
-    //!   \param data データが格納されている領域の先頭のポインタ (NULL ならデータを転送しない).
+    //!   \param data データが格納されている領域の先頭のポインタ (nullptr ならデータを転送しない).
     //!   \param usage バッファオブジェクトの使い方.
     GgBuffer<T>(GLenum target, GLuint number, const T *data, GLenum usage = GL_STATIC_DRAW)
     {
@@ -5019,7 +5019,7 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
     //!   \param mode 描画する基本図形の種類.
     //!   \param usage バッファオブジェクトの使い方.
     GgPoints(GLuint nv, const GLfloat (*pos)[3], GLenum mode = GL_POINTS, GLenum usage = GL_STATIC_DRAW)
@@ -5114,8 +5114,8 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
-    //!   \param norm この図形の頂点の法線のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
+    //!   \param norm この図形の頂点の法線のデータの配列 (nullptr ならデータを転送しない).
     //!   \param mode 描画する基本図形の種類.
     //!   \param usage バッファオブジェクトの使い方.
     GgTriangles(GLuint nv, const GLfloat (*pos)[3], const GLfloat (*norm)[3],
@@ -5198,8 +5198,8 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
-    //!   \param norm この図形の頂点の法線のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
+    //!   \param norm この図形の頂点の法線のデータの配列 (nullptr ならデータを転送しない).
     //!   \param nf 三角形数.
     //!   \param face 三角形の頂点インデックス.
     //!   \param mode 描画する基本図形の種類.
@@ -5342,7 +5342,7 @@ namespace gg
   **   \param norm メッシュの頂点の法線ベクトル.
   */
   extern GgElements *ggElementsMesh(int slices, int stacks,
-    const GLfloat (*pos)[3], const GLfloat (*norm)[3] = NULL);
+    const GLfloat (*pos)[3], const GLfloat (*norm)[3] = nullptr);
 
   /*!
   ** 球状に三角形データを生成する (Elements 形式).
