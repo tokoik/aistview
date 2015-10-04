@@ -128,7 +128,7 @@ class Window
   ovrFrameTiming frameTiming;
 
   // Oculus Rift のデバイス
-  ovrHmd hmd;
+  const ovrHmd hmd;
 #endif
 
   // 参照カウント

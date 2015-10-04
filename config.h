@@ -28,7 +28,7 @@ const GLfloat initialParallax(0.032f);                  // 視差の初期値 (単位 m)
 const GLfloat parallaxStep(0.001f);                     // 視差の変更ステップ (単位 m)
 #  else
 // Oculus Rift 固有のパラメータ
-const int backBufferMultisample(1);                     // マルチサンプリングのサンプル数
+const int backBufferMultisample(0);                     // マルチサンプリングのサンプル数
 #  endif
 #endif
 

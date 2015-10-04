@@ -2596,7 +2596,7 @@ namespace gg
   **   \param height テクスチャとして読み込むデータ image の縦の画素数.
   **   \param internal glTexImage2D() に指定するテクスチャの内部フォーマット.
   **   \param format glTexImage2D() に指定するデータ image のフォーマット.
-  **   \param image テクスチャとして読み込むデータ. NULL ならテクスチャメモリの確保のみ.
+  **   \param image テクスチャとして読み込むデータ. nullptr ならテクスチャメモリの確保のみ.
   */
   extern GLuint ggLoadTexture(GLsizei width, GLsizei height, GLenum internal,
     GLenum format = GL_RGBA, const GLvoid *image = NULL);
@@ -4827,7 +4827,7 @@ namespace gg
     //! \brief コンストラクタ.
     //!   \param target バッファオブジェクトのターゲット.
     //!   \param number データの数.
-    //!   \param data データが格納されている領域の先頭のポインタ (NULL ならデータを転送しない).
+    //!   \param data データが格納されている領域の先頭のポインタ (nullptr ならデータを転送しない).
     //!   \param usage バッファオブジェクトの使い方.
     GgBuffer<T>(GLenum target, GLuint number, const T *data, GLenum usage = GL_STATIC_DRAW)
     {
@@ -5019,7 +5019,7 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
     //!   \param mode 描画する基本図形の種類.
     //!   \param usage バッファオブジェクトの使い方.
     GgPoints(GLuint nv, const GLfloat (*pos)[3], GLenum mode = GL_POINTS, GLenum usage = GL_STATIC_DRAW)
@@ -5114,8 +5114,8 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
-    //!   \param norm この図形の頂点の法線のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
+    //!   \param norm この図形の頂点の法線のデータの配列 (nullptr ならデータを転送しない).
     //!   \param mode 描画する基本図形の種類.
     //!   \param usage バッファオブジェクトの使い方.
     GgTriangles(GLuint nv, const GLfloat (*pos)[3], const GLfloat (*norm)[3],
@@ -5198,8 +5198,8 @@ namespace gg
 
     //! \brief コンストラクタ.
     //!   \param nv 頂点数.
-    //!   \param pos この図形の頂点の位置のデータの配列 (NULL ならデータを転送しない).
-    //!   \param norm この図形の頂点の法線のデータの配列 (NULL ならデータを転送しない).
+    //!   \param pos この図形の頂点の位置のデータの配列 (nullptr ならデータを転送しない).
+    //!   \param norm この図形の頂点の法線のデータの配列 (nullptr ならデータを転送しない).
     //!   \param nf 三角形数.
     //!   \param face 三角形の頂点インデックス.
     //!   \param mode 描画する基本図形の種類.
