@@ -227,6 +227,9 @@ Window::~Window()
 //
 void Window::clear()
 {
+  // モデルビュー変換行列を設定する
+  mv = ggTranslate(-ex, -ey, -ez) * trackball.getMatrix();
+
 #if STEREO == OCULUS
   // フレームのタイミング計測開始
   if (hmd) frameTiming = ovrHmd_BeginFrame(hmd, 0);
@@ -235,9 +238,6 @@ void Window::clear()
   glBindFramebuffer(GL_FRAMEBUFFER, ocuFbo);
   glDrawBuffers(1, ocuFboDrawBuffers);
 #endif
-
-  // モデルビュー変換行列を設定する
-  mv = ggTranslate(-ex, -ey, -ez) * trackball.getMatrix();
 
   // カラーバッファとデプスバッファを消去する
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
