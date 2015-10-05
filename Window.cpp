@@ -227,10 +227,7 @@ Window::~Window()
 //
 void Window::clear()
 {
-#if STEREO == NONE || STEREO == QUADBUFFER
-  // ウィンドウ全体をビューポートにする
-  glViewport(0, 0, winW, winH);
-#elif STEREO == OCULUS
+#if STEREO == OCULUS
   // フレームのタイミング計測開始
   if (hmd) frameTiming = ovrHmd_BeginFrame(hmd, 0);
 

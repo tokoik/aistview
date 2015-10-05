@@ -230,15 +230,18 @@ public:
     return GLfloat(zoom) * 0.01f;
   }
 
+#if STEREO == NONE
   //
   // モデルビュー変換行列を得る
   //
   const GgMatrix &getMw() const
   {
+    // ウィンドウ全体をビューポートにする
+    glViewport(0, 0, winW, winH);
+
     return mv;
   }
 
-#if STEREO == NONE
   //
   // プロジェクション変換行列を得る
   //
