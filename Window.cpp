@@ -172,7 +172,7 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
     ovrHmd_ConfigureRendering(hmd, &cfg.Config,
       ovrDistortionCap_Chromatic |
       ovrDistortionCap_Vignette |
-      //ovrDistortionCap_TimeWarp |
+      ovrDistortionCap_TimeWarp |
       ovrDistortionCap_Overdrive |
       0,
       hmd->DefaultEyeFov, eyeRenderDesc);
@@ -211,7 +211,7 @@ Window::~Window()
     // Oculus Rift のレンダリングの設定を初期設定に戻す
     ovrHmd_ConfigureRendering(hmd, nullptr, 0, nullptr, nullptr);
 
-    // Oculus Rift のヘッドトラッキングセンサを破棄する
+    // Oculus Rift のデバイスを破棄する
     ovrHmd_Destroy(hmd);
   }
 #endif
