@@ -39,6 +39,9 @@ Window::Window(int width, int height, const char *title, GLFWmonitor *monitor, G
   , ey(startPosition[1])                  // カメラの y 座標
   , ez(startPosition[2])                  // カメラの z 座標
   , zoom(initialZoom)                     // 投影像の画角
+  , direction(0.0f)                       // カメラの進行方向
+  , heading(0.0f)                         // カメラの方位角
+  , pitch(0.0f)                           // カメラの仰角
 #if STEREO != OCULUS
 #  if STEREO != NONE
   , parallax(initialParallax)
@@ -228,7 +231,7 @@ Window::~Window()
 void Window::clear()
 {
   // モデルビュー変換行列を設定する
-  mv = ggTranslate(-ex, -ey, -ez) * trackball.getMatrix();
+  mv = ggRotateX(pitch).rotateZ(heading + direction).translate(-ex, -ey, -ez);
 
 #if STEREO == OCULUS
   // フレームのタイミング計測開始
@@ -309,16 +312,32 @@ void Window::swapBuffers()
   if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_1))
   {
     // カメラの位置を移動する
-    const GLfloat speed(speedScale * speedFactor);
-    ex -= static_cast<GLfloat>(x - cx) * speed;
-    ey -= static_cast<GLfloat>(cy - y) * speed;
+    const GLfloat speed(static_cast<GLfloat>(cy - y) * speedScale * speedFactor);
+    ex += speed * sin(direction);
+    ey += speed * cos(direction);
+
+    // カメラの進行方向を変える
+    direction += angleScale * static_cast<GLfloat>(x - cx);
   }
 
   // 右ボタンドラッグ
   if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_2))
   {
-    // 物体を回転する
-    trackball.motion(static_cast<float>(x), static_cast<float>(y));
+    // マウスボタンを押した位置からの変位
+    const GLfloat dx(static_cast<GLfloat>(x - cx));
+    const GLfloat dy(static_cast<GLfloat>(y - cy));
+
+    // 移動量の大きい方だけ変更する方が扱いやすい気がする
+    if (fabs(dx) > fabs(dy))
+    {
+      // カメラの方位角を変える
+      heading += angleScale * dx;
+    }
+    else
+    {
+      // カメラの仰角を変える
+      pitch += angleScale * dy;
+    }
   }
 
   // ゲームパッドによる操作
@@ -333,17 +352,21 @@ void Window::swapBuffers()
       // スティックの速度係数
       GLfloat axesSpeedFactor = axesSpeedScale * speedFactor;
 
+      // カメラを前後に移動する
+      const GLfloat advSpeed((axes[1] - origin[1]) * axesSpeedFactor);
+      ex -= advSpeed * sin(direction);
+      ey -= advSpeed * cos(direction);
+
       // カメラを左右に移動する
-      ex -= (axes[0] - origin[0]) * axesSpeedFactor;
+      const GLfloat latSpeed((axes[2 + axesOffset] - origin[2]) * axesSpeedFactor);
+      ey -= latSpeed * sin(direction);
+      ex += latSpeed * cos(direction);
 
       // カメラを上下に移動する
-      ey += (axes[1] - origin[1]) * axesSpeedFactor;
+      ez -= (axes[3 + axesOffset] - origin[3]) * axesSpeedFactor;
 
-      // 物体を左右に回転する
-      trackball.rotate(ggRotateQuaternion(0.0f, 1.0f, 0.0f, (axes[2 + axesOffset] - origin[2]) * axesSpeedFactor));
-
-      // 物体を上下に回転する
-      trackball.rotate(ggRotateQuaternion(1.0f, 0.0f, 0.0f, (axes[3 + axesOffset] - origin[3]) * axesSpeedFactor));
+      // カメラの進行方向を更新する
+      direction += (axes[0] - origin[0]) * axesAngleScale;
     }
 
     // ボタン
@@ -351,26 +374,29 @@ void Window::swapBuffers()
     const unsigned char *const btns(glfwGetJoystickButtons(joy, &btnsCount));
     if (btnsCount > 15)
     {
-      // カメラを前後に移動する
-      ez += btnsScale * static_cast<GLfloat>(btns[14] - btns[12]);
-
       // 画角を大きくする
-      if (btns[1] && zoom < maxZoom) ++zoom;
+      if (btns[12] && zoom < maxZoom) ++zoom;
 
       // 画角を小さくする
-      if (btns[2] && zoom > minZoom) --zoom;
+      if (btns[14] && zoom > minZoom) --zoom;
+
+      // カメラの仰角を調整する
+      pitch += btnsScale * static_cast<GLfloat>(btns[2] - btns[1]);
+
+      // カメラの方位角を調整する
+      heading += btnsScale * static_cast<GLfloat>(btns[3] - btns[0]);
     }
 
+    // カメラの方位角を正面に戻す
+    if (btns[4] > 0) heading = 0.0f;
+
     // カメラの位置をリセットする
-    if (btns[4])
+    if (btns[5] > 0)
     {
       ex = startPosition[0];
       ey = startPosition[1];
       ez = startPosition[2];
     }
-
-    // 物体の回転を元に戻すに戻す
-    if (btns[5]) trackball.reset();
   }
 
   // 上矢印キー操作
@@ -437,9 +463,6 @@ void Window::resize(GLFWwindow *window, int width, int height)
 #  endif
 #endif
 
-    // トラックボール処理の範囲を設定する
-    instance->trackball.region(width, height);
-
 #if STEREO != OCULUS
     // ビューポートの大きさを保存しておく
     instance->winW = width;
@@ -475,25 +498,12 @@ void Window::mouse(GLFWwindow *window, int button, int action, int mods)
     switch (button)
     {
     case GLFW_MOUSE_BUTTON_1:
-      // 左ボタンを押した時の処理
+    case GLFW_MOUSE_BUTTON_2:
       if (action)
       {
         // ドラッグ開始位置を保存する
         instance->cx = x;
         instance->cy = y;
-      }
-      break;
-    case GLFW_MOUSE_BUTTON_2:
-      // 右ボタンを押した時の処理
-      if (action)
-      {
-        // トラックボール処理開始
-        instance->trackball.start(static_cast<float>(x), static_cast<float>(y));
-      }
-      else
-      {
-        // トラックボール処理終了
-        instance->trackball.stop(static_cast<float>(x), static_cast<float>(y));
       }
       break;
     case GLFW_MOUSE_BUTTON_3:
@@ -517,9 +527,19 @@ void Window::wheel(GLFWwindow *window, double x, double y)
 
   if (instance)
   {
-    // カメラを前後に移動する
-    const GLfloat advSpeed((fabs(instance->ez) * 5.0f + 1.0f) * wheelYStep * static_cast<GLfloat>(y));
-    instance->ez -= advSpeed;
+    if (fabs(x) > fabs(y))
+    {
+      // カメラを左右に移動する
+      const GLfloat latSpeed((fabs(instance->ez) * 5.0f + 1.0f) * wheelXStep * static_cast<GLfloat>(x));
+      instance->ey -= latSpeed * sin(instance->direction);
+      instance->ex += latSpeed * cos(instance->direction);
+    }
+    else
+    {
+      // カメラを上下に移動する
+      const GLfloat advSpeed((fabs(instance->ez) * 5.0f + 1.0f) * wheelYStep * static_cast<GLfloat>(y));
+      instance->ez += advSpeed;
+    }
   }
 }
 
@@ -543,14 +563,18 @@ void Window::keyboard(GLFWwindow *window, int key, int scancode, int action, int
       // キーボード操作による処理
       switch (key)
       {
-      case GLFW_KEY_O:
-        // 物体の回転をリセットする
-        instance->trackball.reset();
       case GLFW_KEY_R:
         // カメラの位置をリセットする
         instance->ex = startPosition[0];
         instance->ey = startPosition[1];
         instance->ez = startPosition[2];
+        instance->direction = 0.0f;
+      case GLFW_KEY_O:
+        // カメラの向きをリセットする
+        instance->pitch = 0.0f;
+      case GLFW_KEY_H:
+        // カメラの方位角だけをリセットする
+        instance->heading = 0.0f;
         break;
       case GLFW_KEY_SPACE:
         break;

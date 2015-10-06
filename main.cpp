@@ -52,7 +52,7 @@
 #define SHADOW "shadow"
 
 // 形状データ
-#define MODEL "bunny"
+#define MODEL "moon"
 
 //
 // メインプログラム
@@ -136,7 +136,7 @@ int main()
   }
 
   // 図形を読み込む
-  GgObj obj(MODEL ".obj", true);
+  GgObj obj(MODEL ".obj", false);
   if (!obj.get())
   {
     // 図形データが読み込めなかった
@@ -197,7 +197,7 @@ int main()
   glTexParameteri(GL_TEXTURE_RECTANGLE, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
 
   // テクスチャの境界色を指定する (投影像の外側の漏洩光の強度として使う)
-  const GLfloat borderColor[] = { 0.1f, 0.1f, 0.1f, 1.0f };
+  const GLfloat borderColor[] = { 0.4f, 0.4f, 0.4f, 1.0f };
   glTexParameterfv(GL_TEXTURE_RECTANGLE, GL_TEXTURE_BORDER_COLOR, borderColor);
 
   // FBO のサイズはキャプチャ画像と同じにする
@@ -258,7 +258,7 @@ int main()
     }
 
     // シャドウマッピング用の変換行列
-    const GgMatrix ms(ggPerspective(window.getZoom(), aspect, distance - 1.8f, distance + 1.8f) * mv);
+    const GgMatrix ms(ggPerspective(window.getZoom(), aspect, distance - 1.8f, distance + 1.8f).rotateX(0.2f) * window.getMv());
 
     // 描画先をフレームバッファオブジェクトに切り替える
     glBindFramebuffer(GL_FRAMEBUFFER, fb);

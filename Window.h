@@ -48,8 +48,11 @@ class Window
   // ズームファクタ
   int zoom;
 
-  // トラックボール処理
-  GgTrackball trackball;
+  // カメラの進行方向
+  GLfloat direction;
+
+  // カメラの向き
+  GLfloat heading, pitch;
 
   // モデルビュー変換行列
   GgMatrix mv;
@@ -228,6 +231,14 @@ public:
   GLfloat getZoom() const
   {
     return GLfloat(zoom) * 0.01f;
+  }
+
+  //
+  // ビュー変換行列を得る
+  //
+  const GgMatrix &getMv() const
+  {
+    return mv;
   }
 
 #if STEREO == NONE
