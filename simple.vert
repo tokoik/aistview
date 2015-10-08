@@ -39,10 +39,13 @@ void main(void)
   vec3 n = normalize((mg * nv).xyz);                // 法線ベクトル
   vec3 h = normalize(l - v);                        // 中間ベクトル
 
+  // 距離減衰係数
+  float daf = 10.0f / dot(p.xyz, p.xyz);
+
   // 陰影計算
   iamb = kamb * lamb;
-  idiff = max(dot(n, l), 0.0) * kdiff * ldiff;
-  ispec = pow(max(dot(n, h), 0.0), kshi) * kspec * lspec;
+  idiff = max(dot(n, l), 0.0) * kdiff * ldiff * daf;
+  ispec = pow(max(dot(n, h), 0.0), kshi) * kspec * lspec * daf;
 
   // 投影像のスクリーン座標
   vec4 t = mt * pv;

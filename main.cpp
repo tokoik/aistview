@@ -229,8 +229,7 @@ int main()
   glBindFramebuffer(GL_FRAMEBUFFER, fb);
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_RECTANGLE, depth, 0);
 
-  // 視野変換行列 (視点の位置の初期値を光源の位置にする)
-  const GgMatrix mv(ggLookat(light.position[0], light.position[1], light.position[2], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f));
+  // 投影像の到達範囲
   const GLfloat distance(sqrt(ggDot3(light.position, light.position)));
 
   // 投影像のアスペクト比
